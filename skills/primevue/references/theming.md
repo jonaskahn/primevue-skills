@@ -2,44 +2,50 @@
 
 ## Styled Mode (default)
 
-Three built-in presets: **Aura** (modern), **Lara** (clean), **Nora** (sharp)
+Built-in presets: **Aura** (PrimeTek default), **Material**, **Lara** (Bootstrap-inspired), **Nora** (enterprise-inspired). Some newer PrimeVue releases publish presets under `@primeuix/themes`; older v4 installs commonly use `@primevue/themes`. Match the import path to the installed package.
 
 ```ts
 import Aura from '@primevue/themes/aura'
+import Material from '@primevue/themes/material'
 import Lara from '@primevue/themes/lara'
 import Nora from '@primevue/themes/nora'
 ```
 
-## Design Tokens
-
-PrimeVue uses CSS custom properties (design tokens). Override via `theme.extend`:
+For PrimeVue versions using PrimeUIX packages:
 
 ```ts
-app.use(PrimeVue, {
-  theme: {
-    preset: Aura,
-    extend: {
-      semantic: {
-        primary: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          // ... 200-950
-          500: '#22c55e',
-          // ...
-        },
-        colorScheme: {
-          light: {
-            primary: { color: '{primary.500}', hoverColor: '{primary.600}' },
-            surface: { 0: '#ffffff', ground: '{surface.50}' }
-          },
-          dark: {
-            primary: { color: '{primary.400}', hoverColor: '{primary.300}' },
-            surface: { 0: '#1e1e2e', ground: '{surface.950}' }
-          }
-        }
+import Aura from '@primeuix/themes/aura'
+```
+
+## Design Tokens
+
+PrimeVue themes are made of base styles plus design token presets. Prefer `definePreset` or preset tokens over CSS overrides. Use primitive tokens for raw palettes, semantic tokens for app-level meaning, and component tokens only for targeted component adjustments.
+
+```ts
+import { definePreset } from '@primevue/themes'
+import Aura from '@primevue/themes/aura'
+
+const MyPreset = definePreset(Aura, {
+  semantic: {
+    primary: {
+      50: '#f0fdf4',
+      100: '#dcfce7',
+      500: '#22c55e',
+      950: '#052e16'
+    },
+    colorScheme: {
+      light: {
+        primary: { color: '{primary.500}', hoverColor: '{primary.600}' }
+      },
+      dark: {
+        primary: { color: '{primary.400}', hoverColor: '{primary.300}' }
       }
     }
   }
+})
+
+app.use(PrimeVue, {
+  theme: { preset: MyPreset }
 })
 ```
 
@@ -50,6 +56,7 @@ app.use(PrimeVue, {
 options: { darkModeSelector: '.dark' }   // add .dark to <html>
 options: { darkModeSelector: '[data-theme="dark"]' }
 options: { darkModeSelector: 'system' }  // follows OS preference
+options: { darkModeSelector: false }     // disable dark mode generation
 
 // Toggle in component
 const isDark = useDark()  // VueUse
@@ -71,22 +78,37 @@ options: { cssLayer: { name: 'primevue', order: 'tailwind-base, primevue, tailwi
 @layer tailwind-utilities { @tailwind utilities; }
 ```
 
+With Tailwind v4, install `tailwindcss-primeui` and import it next to Tailwind:
+
+```css
+@import "tailwindcss";
+@import "tailwindcss-primeui";
+```
+
+With Tailwind v3, add `tailwindcss-primeui` to `plugins` in `tailwind.config.js`.
+
+PrimeUI utilities include `bg-primary`, `text-primary`, `bg-highlight`, `text-muted-color`, `border-surface`, `rounded-border`, `surface-0` through `surface-950`, and `primary-50` through `primary-950`.
+
 ## Per-Component Theme Override
 
 ```ts
-// Override a specific component's design tokens
-theme: {
-  preset: Aura,
-  extend: {
-    components: {
-      button: {
-        colorScheme: {
-          light: { root: { background: '#ff0000' } }
+const MyPreset = definePreset(Aura, {
+  components: {
+    button: {
+      colorScheme: {
+        light: {
+          root: { primary: { background: '#ff0000' } }
         }
       }
     }
   }
-}
+})
+```
+
+For one component instance, prefer scoped tokens with the `dt` prop when available instead of global theme changes:
+
+```vue
+<Button label="Danger" :dt="{ root: { primary: { background: '#dc2626' } } }" />
 ```
 
 ## Unstyled Mode
@@ -99,4 +121,23 @@ app.use(PrimeVue, { unstyled: true })
 <Button :unstyled="true" :pt="{ root: 'bg-blue-500 text-white px-4 py-2 rounded' }" />
 ```
 
-Docs: https://primevue.dev/unstyled | https://primevue.dev/styled
+## Runtime Theme Utilities
+
+Use runtime utilities for user-selected theme changes instead of recreating the Vue app.
+
+```ts
+import { updatePreset, updatePrimaryPalette, updateSurfacePalette, usePreset } from '@primevue/themes'
+
+updatePrimaryPalette('indigo')
+updateSurfacePalette('zinc')
+updatePreset({ semantic: { focusRing: { width: '2px', color: '{primary.color}' } } })
+usePreset(MyOtherPreset)
+```
+
+Useful helpers: `$dt('primary.color')` returns token metadata, `palette('#10b981')` generates 50-950 shades.
+
+## Base Font Size
+
+PrimeVue sizes components in `rem`. Newer presets assume a 16px root font size. If migrating an older 14px application, use the compat preset first where available, then migrate the app to a 16px root.
+
+Docs: https://primevue.dev/styled | https://primevue.dev/unstyled | https://primevue.dev/tailwind
